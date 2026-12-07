@@ -1,9 +1,14 @@
+
 package diningphilosophers;
 
+import java.util.concurrent.locks.ReentrantLock;
+
 public class ChopStick {
+
     private static int stickCount = 0;
-    private boolean iAmFree = true;
+
     private final int myNumber;
+    private final ReentrantLock lock = new ReentrantLock();
 
     public ChopStick() {
         synchronized (ChopStick.class) {
@@ -12,22 +17,20 @@ public class ChopStick {
     }
 
     // Essayer de prendre la baguette sans attendre
-    synchronized public boolean tryTake() {
-        if (!iAmFree) {
-            return false;
+    public boolean tryTake() {
+        if (lock.tryLock()) {
+            System.out.println("baguette " + myNumber + " prise");
+            return true;
         }
 
-        iAmFree = false;
-        System.out.println("baguette " + myNumber + " prise");
-        return true;
+        return false;
     }
 
     // Libérer la baguette
-    synchronized public void release() {
-        if (!iAmFree) {
-            iAmFree = true;
+    public void release() {
+        if (lock.isHeldByCurrentThread()) {
             System.out.println("baguette " + myNumber + " relâchée");
-            notifyAll();
+            lock.unlock();
         }
     }
 

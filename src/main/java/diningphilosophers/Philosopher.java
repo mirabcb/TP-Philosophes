@@ -1,13 +1,15 @@
+
 package diningphilosophers;
 
 import java.util.Random;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class Philosopher extends Thread {
+
     private final static int delai = 1000;
+
     private final ChopStick myLeftStick;
     private final ChopStick myRightStick;
+
     private volatile boolean running = true;
     private final Random random = new Random();
 
@@ -30,7 +32,9 @@ public class Philosopher extends Thread {
 
     @Override
     public void run() {
+
         while (running) {
+
             boolean leftTaken = false;
             boolean rightTaken = false;
 
@@ -44,22 +48,25 @@ public class Philosopher extends Thread {
                     rightTaken = myRightStick.tryTake();
                 }
 
+                // Phase 2 : manger uniquement si les deux baguettes sont prises
                 if (leftTaken && rightTaken) {
-                    // Phase 2 : manger puis libérer les deux baguettes
                     eat();
                 } else {
                     System.out.println("M." + getName()
-                            + " libère sa baguette et réessaie.");
+                            + " libère ses baguettes et réessaie.");
                 }
 
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 break;
+
             } finally {
-                // Toujours libérer les baguettes prises
+
+                // Toujours libérer les baguettes possédées
                 if (rightTaken) {
                     myRightStick.release();
                 }
+
                 if (leftTaken) {
                     myLeftStick.release();
                 }
