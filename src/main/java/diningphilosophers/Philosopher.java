@@ -8,7 +8,8 @@ public class Philosopher extends Thread {
     private final static int delai = 1000;
     private final ChopStick myLeftStick;
     private final ChopStick myRightStick;
-    private boolean running = true;
+    private volatile boolean running = true;
+    private final Random random = new Random();
 
     public Philosopher(String name, ChopStick left, ChopStick right) {
         super(name);
@@ -17,50 +18,59 @@ public class Philosopher extends Thread {
     }
 
     private void think() throws InterruptedException {
-        System.out.println("M."+this.getName()+" pense... ");
-        sleep(delai+new Random().nextInt(delai+1));
-        System.out.println("M."+this.getName()+" arrête de penser");
+        System.out.println("M." + getName() + " pense...");
+        sleep(delai + random.nextInt(delai + 1));
+        System.out.println("M." + getName() + " arrête de penser");
     }
 
     private void eat() throws InterruptedException {
-        System.out.println("M."+this.getName() + " mange...");
-        sleep(delai+new Random().nextInt(delai+1));
-        //System.out.println("M."+this.getName()+" arrête de manger");
+        System.out.println("M." + getName() + " mange...");
+        sleep(delai + random.nextInt(delai + 1));
     }
 
     @Override
     public void run() {
         while (running) {
+            boolean leftTaken = false;
+            boolean rightTaken = false;
+
             try {
                 think();
-                // Aléatoirement prendre la baguette de gauche puis de droite ou l'inverse
-                switch(new Random().nextInt(2)) {
-                    case 0:
-                        myLeftStick.take();
-                        think(); // pour augmenter la probabilité d'interblocage
-                        myRightStick.take();
-                        break;
-                    case 1:
-                        myRightStick.take();
-                        think(); // pour augmenter la probabilité d'interblocage
-                        myLeftStick.take();
+
+                // Phase 1 : essayer de prendre les deux baguettes
+                leftTaken = myLeftStick.tryTake();
+
+                if (leftTaken) {
+                    rightTaken = myRightStick.tryTake();
                 }
-                // Si on arrive ici, on a pu "take" les 2 baguettes
-                eat();
-                // On libère les baguettes :
-                myLeftStick.release();
-                myRightStick.release();
-                // try again
+
+                if (leftTaken && rightTaken) {
+                    // Phase 2 : manger puis libérer les deux baguettes
+                    eat();
+                } else {
+                    System.out.println("M." + getName()
+                            + " libère sa baguette et réessaie.");
+                }
+
             } catch (InterruptedException ex) {
-                Logger.getLogger("Table").log(Level.SEVERE, "{0} Interrupted", this.getName());
+                Thread.currentThread().interrupt();
+                break;
+            } finally {
+                // Toujours libérer les baguettes prises
+                if (rightTaken) {
+                    myRightStick.release();
+                }
+                if (leftTaken) {
+                    myLeftStick.release();
+                }
             }
         }
+
+        System.out.println("M." + getName() + " quitte la table.");
     }
 
-    // Permet d'interrompre le philosophe "proprement" :
-    // Il relachera ses baguettes avant de s'arrêter
     public void leaveTable() {
         running = false;
+        interrupt();
     }
-
 }

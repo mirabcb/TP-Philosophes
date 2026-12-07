@@ -6,29 +6,33 @@ public class ChopStick {
     private final int myNumber;
 
     public ChopStick() {
-        myNumber = ++stickCount;
+        synchronized (ChopStick.class) {
+            myNumber = ++stickCount;
+        }
     }
 
-    synchronized public void take() throws InterruptedException {
-        while (!iAmFree) {
-            wait();
+    // Essayer de prendre la baguette sans attendre
+    synchronized public boolean tryTake() {
+        if (!iAmFree) {
+            return false;
         }
-        // assert iAmFree;
+
         iAmFree = false;
         System.out.println("baguette " + myNumber + " prise");
-        // Pas utile de faire notifyAll ici, personne n'attend qu'elle soit occupée
+        return true;
     }
 
+    // Libérer la baguette
     synchronized public void release() {
-        // assert !iAmFree;
-        System.out.println("baguette " + myNumber + " relâchée");
-        iAmFree = true;
-        notifyAll(); // On prévient ceux qui attendent que la baguette soit libre
+        if (!iAmFree) {
+            iAmFree = true;
+            System.out.println("baguette " + myNumber + " relâchée");
+            notifyAll();
+        }
     }
 
-   @Override
+    @Override
     public String toString() {
         return "baguette #" + myNumber;
     }
-    
 }
